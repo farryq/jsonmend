@@ -154,3 +154,23 @@ export function repairJson(input: string): RepairResult {
     };
   }
 }
+
+export function repairJsonl(input: string): { lines: string[]; total: number; repairedCount: number; failedCount: number } {
+  const rawLines = input.split(/\r?\n/).filter((l) => l.trim().length > 0);
+  const outLines: string[] = [];
+  let repairedCount = 0;
+  let failedCount = 0;
+
+  for (const line of rawLines) {
+    const res = repairJson(line);
+    if (res.valid) {
+      if (res.repairs.length > 0) repairedCount++;
+      outLines.push(JSON.stringify(res.value));
+    } else {
+      failedCount++;
+      outLines.push(line);
+    }
+  }
+
+  return { lines: outLines, total: rawLines.length, repairedCount, failedCount };
+}
