@@ -1,0 +1,27 @@
+name: "jsonmend LLM JSON Repair"
+description: "Validate or repair malformed/truncated LLM JSON and JSONL outputs in CI."
+author: "farryq"
+branding:
+  icon: "tool"
+  color: "yellow"
+inputs:
+  file:
+    description: "Path to JSON or JSONL file to check/repair"
+    required: true
+  check-only:
+    description: "Fail CI if repairs are needed"
+    required: false
+    default: "true"
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "22"
+    - shell: bash
+      run: |
+        if [ "${{ inputs.check-only }}" = "true" ]; then
+          npx -y @farryq/jsonmend@0.4.0 "${{ inputs.file }}" --check --report > /dev/null
+        else
+          npx -y @farryq/jsonmend@0.4.0 "${{ inputs.file }}" --in-place --report
+        fi

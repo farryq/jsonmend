@@ -16,6 +16,15 @@ cat llm-output.txt | npx @farryq/jsonmend --stdin --report
 npx @farryq/jsonmend --demo
 ```
 
+## GitHub Actions
+
+```yaml
+- uses: farryq/jsonmend@v0.4.0
+  with:
+    file: output.json
+    check-only: "true"
+```
+
 ## License
 
 MIT © farryq
