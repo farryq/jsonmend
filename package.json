@@ -1,6 +1,6 @@
 {
   "name": "@farryq/jsonmend",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Zero-dependency LLM JSON repair CLI & library — strips Markdown code fences, JS comments, trailing commas, single quotes, unquoted keys, Python True/False/None & closes truncated brackets.",
   "type": "module",
   "license": "MIT",

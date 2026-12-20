@@ -10,16 +10,19 @@ function argVal(args: string[], flag: string): string | undefined {
 function main(): void {
   const args = process.argv.slice(2);
   if (args.includes("-h") || args.includes("--help")) {
-    console.log(`jsonmend v0.2.0 — Repair malformed or truncated LLM JSON & JSONL outputs
+    console.log(`jsonmend v0.3.0 — Repair malformed or truncated LLM JSON & JSONL outputs
 
 Usage:
-  jsonmend <file> [--jsonl] [--check] [--out <file>] [--report] [--json]
-  cat broken.txt | jsonmend --stdin [--jsonl] [--report] [--json]
-  jsonmend --demo [--json]`);
+  jsonmend <file> [--jsonl] [--pretty] [--in-place] [--check] [--out <file>] [--report] [--json]
+  cat broken.txt | jsonmend --stdin [--jsonl] [--pretty] [--report] [--json]
+  jsonmend --demo [--pretty] [--json]`);
     return;
   }
 
-  const outPath = argVal(args, "--out") ?? argVal(args, "--output");
+  const inPlace = args.includes("--in-place") || args.includes("-i");
+  const isPretty = args.includes("--pretty");
+  let outPath = argVal(args, "--out") ?? argVal(args, "--output");
+  let fileArg: string | undefined;
   let raw: string;
   if (args.includes("--demo")) {
     raw = "Sure! Here is the JSON:\n```json\n{\n  // user profile\n  user: 'alice',\n  active: True,\n  tags: ['ai', 'cli',],\n```\n";
@@ -27,13 +30,14 @@ Usage:
     raw = fs.readFileSync(0, "utf8");
   } else {
     const flagsWithValues = new Set(["--out", "--output"]);
-    const fileArg = args.find((a, i) => !a.startsWith("-") && !flagsWithValues.has(args[i - 1] ?? ""));
+    fileArg = args.find((a, i) => !a.startsWith("-") && !flagsWithValues.has(args[i - 1] ?? ""));
     if (!fileArg) {
       console.error("Error: provide <file>, --stdin, or --demo");
       process.exitCode = 2;
       return;
     }
     raw = fs.readFileSync(path.resolve(fileArg), "utf8");
+    if (inPlace && !outPath) outPath = fileArg;
   }
 
   if (args.includes("--jsonl")) {
@@ -55,15 +59,19 @@ Usage:
   }
 
   const res = repairJson(raw);
+  const formatted =
+    isPretty && res.valid
+      ? JSON.stringify(JSON.parse(res.repaired), null, 2)
+      : res.repaired;
   if (outPath) {
     const dest = path.resolve(outPath);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.writeFileSync(dest, res.repaired + "\n", "utf8");
+    fs.writeFileSync(dest, formatted + "\n", "utf8");
     console.log(`Wrote repaired JSON (${res.repairs.length} repair(s)) to ${outPath}`);
   } else if (args.includes("--json")) {
-    console.log(JSON.stringify(res, null, 2));
+    console.log(JSON.stringify({ ...res, repaired: formatted }, null, 2));
   } else {
-    console.log(res.repaired);
+    console.log(formatted);
     if (args.includes("--report") || args.includes("--demo")) {
       console.error(`\njsonmend: ${res.valid ? "VALID" : "FAILED"} | ${res.repairs.length} repair(s): ${res.repairs.join("; ")}`);
     }
